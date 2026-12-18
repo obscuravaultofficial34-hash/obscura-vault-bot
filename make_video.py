@@ -72,7 +72,7 @@ with open("subs.ass", "w") as f:
 if os.path.exists("bgm.mp3"):
     subprocess.run([
         "ffmpeg", "-y", "-i", "bg.mp4", "-i", "voice.mp3", "-stream_loop", "-1", "-i", "bgm.mp3",
-        "-filter_complex", "[2:a]volume=0.15[bgm];[1:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+        "-filter_complex", "[2:a]volume=0.30[bgm];[1:a][bgm]amix=inputs=2:duration=first:dropout_transition=2[aout]",
         "-vf", "ass=subs.ass,drawtext=text='@The0bscuraVauIt':fontcolor=white@0.8:fontsize=36:x=50:y=80",
         "-map", "0:v:0", "-map", "[aout]", "-c:v", "libx264", "-preset", "fast",
         "-c:a", "aac", "-shortest", "final_video.mp4"
