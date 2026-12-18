@@ -74,12 +74,3 @@ subprocess.run([
     "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "fast",
     "-c:a", "aac", "-shortest", "final_video.mp4"
 ], check=True)
-
-catbox_url = "https://catbox.moe" + "/user/api.php"
-res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", catbox_url]).decode().strip()
-print("FINAL_VIDEO_URL:", res)
-
-if webhook_url:
-    req_data = json.dumps({"video_url": res, "title": title}).encode("utf-8")
-    req = urllib.request.Request(webhook_url, data=req_data, headers={"Content-Type": "application/json"})
-    urllib.request.urlopen(req)
