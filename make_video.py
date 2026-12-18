@@ -6,12 +6,15 @@ def download_file(url, filename):
         out.write(resp.read())
 
 payload = json.loads(os.environ.get("PAYLOAD", "{}"))
-voice_url = payload.get("voice_url")
+script_text = payload.get("script_text", "")
 clips = payload.get("clips", [])
 webhook_url = payload.get("webhook_url")
 title = payload.get("title", "Historical Mystery")
 
-download_file(voice_url, "voice.mp3")
+subprocess.run([
+    "edge-tts", "--voice", "en-US-ChristopherNeural", "--rate=-5%",
+    "--text", script_text, "--write-media", "voice.mp3"
+], check=True)
 
 valid_clips = []
 for i, url in enumerate(clips):
