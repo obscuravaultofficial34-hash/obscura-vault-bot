@@ -23,7 +23,7 @@ jobs:
         with:
           tag_name: video-${{ github.run_id }}
           files: final_video.mp4
-            - name: Print Video Link and Notify Make
+      - name: Print Video Link and Notify Make
         env:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
           RUN_ID: ${{ github.run_id }}
