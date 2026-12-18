@@ -9,10 +9,13 @@ payload = json.loads(os.environ.get("PAYLOAD", "{}"))
 script_text = payload.get("script_text") or payload.get("voice_url", "")
 clips = payload.get("clips", [])
 
-subprocess.run([
-    "edge-tts", "--voice", "en-US-AndrewMultilingualNeural",
-    "--text", script_text, "--write-media", "voice.mp3"
-], check=True)
+subprocess.run(["python", "-m", "piper.download_voices", "en_US-ryan-high"], check=True)
+p = subprocess.Popen(
+    ["piper", "--model", "en_US-ryan-high.onnx", "--output_file", "voice.wav"],
+    stdin=subprocess.PIPE
+)
+p.communicate(input=script_text.encode("utf-8"))
+subprocess.run(["ffmpeg", "-y", "-i", "voice.wav", "voice.mp3"], check=True)
 
 valid_clips = []
 for i, url in enumerate(clips):
