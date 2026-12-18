@@ -1,20 +1,25 @@
 import os, sys, json, subprocess, urllib.request
 from faster_whisper import WhisperModel
 
+def download_file(url, filename):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'})
+    with urllib.request.urlopen(req) as resp, open(filename, 'wb') as out:
+        out.write(resp.read())
+
 payload = json.loads(os.environ.get("PAYLOAD", "{}"))
 voice_url = payload.get("voice_url")
 clips = payload.get("clips", [])
 webhook_url = payload.get("webhook_url")
 title = payload.get("title", "Historical Mystery")
 
-urllib.request.urlretrieve(voice_url, "voice.mp3")
+download_file(voice_url, "voice.mp3")
 
 valid_clips = []
 for i, url in enumerate(clips):
     if url and url.startswith("http"):
         fname = f"clip_{i}.mp4"
         try:
-            urllib.request.urlretrieve(url, fname)
+            download_file(url, fname)
             subprocess.run([
                 "ffmpeg", "-y", "-i", fname, "-t", "6",
                 "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1",
@@ -69,6 +74,7 @@ subprocess.run([
 ], check=True)
 
 res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", "https://catbox.moe"]).decode().strip()
+print("FINAL_VIDEO_URL:", res)
 
 if webhook_url:
     req_data = json.dumps({"video_url": res, "title": title}).encode("utf-8")
