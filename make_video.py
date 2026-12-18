@@ -1,0 +1,76 @@
+import os, sys, json, subprocess, urllib.request
+from faster_whisper import WhisperModel
+
+payload = json.loads(os.environ.get("PAYLOAD", "{}"))
+voice_url = payload.get("voice_url")
+clips = payload.get("clips", [])
+webhook_url = payload.get("webhook_url")
+title = payload.get("title", "Historical Mystery")
+
+urllib.request.urlretrieve(voice_url, "voice.mp3")
+
+valid_clips = []
+for i, url in enumerate(clips):
+    if url and url.startswith("http"):
+        fname = f"clip_{i}.mp4"
+        try:
+            urllib.request.urlretrieve(url, fname)
+            subprocess.run([
+                "ffmpeg", "-y", "-i", fname, "-t", "6",
+                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1",
+                "-r", "30", "-an", "-c:v", "libx264", "-preset", "fast", f"norm_{i}.mp4"
+            ], check=True)
+            valid_clips.append(f"norm_{i}.mp4")
+        except Exception as e:
+            print(f"Clip {i} skipped: {e}")
+
+with open("list.txt", "w") as f:
+    for _ in range(3):
+        for c in valid_clips:
+            f.write(f"file '{c}'\n")
+
+subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "bg.mp4"], check=True)
+
+model = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+segments, _ = model.transcribe("voice.mp3", word_timestamps=True)
+
+def fmt_time(t):
+    h = int(t // 3600)
+    m = int((t % 3600) // 60)
+    s = int(t % 60)
+    cs = int((t - int(t)) * 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+ass_header = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,85,&H0000FFFF,&H00000000,&H80000000,-1,0,1,5,2,5,50,50,50,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+
+with open("subs.ass", "w") as f:
+    f.write(ass_header)
+    for seg in segments:
+        for w in seg.words:
+            word_txt = w.word.strip().upper()
+            f.write(f"Dialogue: 0,{fmt_time(w.start)},{fmt_time(w.end)},Default,,0,0,0,,{word_txt}\n")
+
+subprocess.run([
+    "ffmpeg", "-y", "-i", "bg.mp4", "-i", "voice.mp3",
+    "-vf", "ass=subs.ass,drawtext=text='@The0bscuraVauIt':fontcolor=white@0.8:fontsize=36:x=50:y=80",
+    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "libx264", "-preset", "fast",
+    "-c:a", "aac", "-shortest", "final_video.mp4"
+], check=True)
+
+res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", "https://catbox.moe"]).decode().strip()
+
+if webhook_url:
+    req_data = json.dumps({"video_url": res, "title": title}).encode("utf-8")
+    req = urllib.request.Request(webhook_url, data=req_data, headers={"Content-Type": "application/json"})
+    urllib.request.urlopen(req)
