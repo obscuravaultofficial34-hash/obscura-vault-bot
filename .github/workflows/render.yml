@@ -11,7 +11,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-liberation
-          pip install faster-whisper
+          pip install openai-whisper
       - name: Render Video
         env:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
