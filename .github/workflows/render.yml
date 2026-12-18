@@ -23,12 +23,12 @@ jobs:
         with:
           tag_name: video-${{ github.run_id }}
           files: final_video.mp4
-      - name: Print Video Link and Notify Make
+            - name: Print Video Link and Notify Make
         env:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
           RUN_ID: ${{ github.run_id }}
           REPO: ${{ github.repository }}
         run: |
-          VIDEO_URL="https://github.com{REPO}/releases/download/video-${RUN_ID}/final_video.mp4"
+          export VIDEO_URL="https://github.com{REPO}/releases/download/video-${RUN_ID}/final_video.mp4"
           echo "FINAL_VIDEO_URL: $VIDEO_URL"
           python -c "import os, json, urllib.request; p=json.loads(os.environ['PAYLOAD']); w=p.get('webhook_url'); urllib.request.urlopen(urllib.request.Request(w, data=json.dumps({'video_url': os.environ['VIDEO_URL'], 'title': p.get('title','')}).encode(), headers={'Content-Type':'application/json'})) if w else None"
