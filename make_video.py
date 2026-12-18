@@ -75,7 +75,7 @@ subprocess.run([
     "-c:a", "aac", "-shortest", "final_video.mp4"
 ], check=True)
 
-catbox_url = "https://catbox.moe" + "user/api.php"
+catbox_url = "https://catbox.moe" + "/user/api.php"
 res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", catbox_url]).decode().strip()
 print("FINAL_VIDEO_URL:", res)
 
