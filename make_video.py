@@ -6,7 +6,7 @@ def download_file(url, filename):
         out.write(resp.read())
 
 payload = json.loads(os.environ.get("PAYLOAD", "{}"))
-script_text = payload.get("script_text", "")
+script_text = payload.get("voice_url", "")
 clips = payload.get("clips", [])
 webhook_url = payload.get("webhook_url")
 title = payload.get("title", "Historical Mystery")
