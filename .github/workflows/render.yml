@@ -13,7 +13,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-liberation
-          pip install openai-whisper edge-tts
+          pip install openai-whisper piper-tts
       - name: Render Video
         env:
           PAYLOAD: ${{ toJson(github.event.client_payload) }}
