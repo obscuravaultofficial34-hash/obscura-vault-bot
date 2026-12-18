@@ -1,5 +1,4 @@
-import os, sys, json, subprocess, urllib.request
-from faster_whisper import WhisperModel
+import os, sys, json, subprocess, urllib.request, whisper
 
 def download_file(url, filename):
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'})
@@ -36,8 +35,8 @@ with open("list.txt", "w") as f:
 
 subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "bg.mp4"], check=True)
 
-model = WhisperModel("tiny.en", device="cpu", compute_type="int8")
-segments, _ = model.transcribe("voice.mp3", word_timestamps=True)
+model = whisper.load_model("tiny.en")
+result = model.transcribe("voice.mp3", word_timestamps=True)
 
 def fmt_time(t):
     h = int(t // 3600)
@@ -61,10 +60,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 with open("subs.ass", "w") as f:
     f.write(ass_header)
-    for seg in segments:
-        for w in seg.words:
-            word_txt = w.word.strip().upper()
-            f.write(f"Dialogue: 0,{fmt_time(w.start)},{fmt_time(w.end)},Default,,0,0,0,,{word_txt}\n")
+    for seg in result.get("segments", []):
+        for w in seg.get("words", []):
+            word_txt = w["word"].strip().upper()
+            f.write(f"Dialogue: 0,{fmt_time(w['start'])},{fmt_time(w['end'])},Default,,0,0,0,,{word_txt}\n")
 
 subprocess.run([
     "ffmpeg", "-y", "-i", "bg.mp4", "-i", "voice.mp3",
@@ -73,7 +72,8 @@ subprocess.run([
     "-c:a", "aac", "-shortest", "final_video.mp4"
 ], check=True)
 
-res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", "https://catbox.moe"]).decode().strip()
+catbox_url = "https://catbox.moe" + "user/api.php"
+res = subprocess.check_output(["curl", "-s", "-F", "reqtype=fileupload", "-F", "fileToUpload=@final_video.mp4", catbox_url]).decode().strip()
 print("FINAL_VIDEO_URL:", res)
 
 if webhook_url:
